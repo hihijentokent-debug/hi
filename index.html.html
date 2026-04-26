@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>次世代 CRM</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg-primary: #ffffff;
+    --bg-secondary: #f5f5f5;
+    --bg-tertiary: #eeeeee;
+    --text-primary: #1a1a1a;
+    --text-secondary: #666666;
+    --text-tertiary: #aaaaaa;
+    --border: rgba(0,0,0,0.12);
+    --border-md: rgba(0,0,0,0.22);
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --blue: #185FA5;
+    --blue-light: #E6F1FB;
+    --blue-dark: #0C447C;
+    --green: #3B6D11;
+    --green-light: #EAF3DE;
+    --amber: #854F0B;
+    --amber-light: #FAEEDA;
+    --red: #A32D2D;
+    --red-light: #FCEBEB;
+    --teal-light: #E1F5EE;
+    --teal-dark: #085041;
+    --purple-light: #EEEDFE;
+    --purple-dark: #3C3489;
+    --purple-mid: #534AB7;
+    --font: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-primary: #1c1c1e;
+      --bg-secondary: #2c2c2e;
+      --bg-tertiary: #3a3a3c;
+      --text-primary: #f2f2f7;
+      --text-secondary: #aeaeb2;
+      --text-tertiary: #636366;
+      --border: rgba(255,255,255,0.1);
+      --border-md: rgba(255,255,255,0.2);
+      --blue-light: #0c2d4a;
+      --blue-dark: #85B7EB;
+      --green-light: #1a2e0a;
+      --green: #97C459;
+      --amber-light: #2e1e04;
+      --amber: #EF9F27;
+      --red-light: #2e0a0a;
+      --teal-light: #0a2018;
+      --teal-dark: #9FE1CB;
+      --purple-light: #1a1840;
+      --purple-dark: #AFA9EC;
+    }
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg-tertiary);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 20px 0 40px;
+  }
+
+  .app {
+    width: 390px;
+    background: var(--bg-tertiary);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    border: 0.5px solid var(--border);
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  }
+
+  /* Header */
+  .header {
+    background: var(--bg-primary);
+    padding: 14px 16px;
+    border-bottom: 0.5px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .header h1 { font-size: 17px; font-weight: 600; color: var(--text-primary); }
+  .header-right { display: flex; align-items: center; gap: 8px; }
+  .mfa-badge { font-size: 10px; background: var(--green-light); color: var(--green); padding: 2px 8px; border-radius: 99px; font-weight: 600; }
+  .user-name { font-size: 13px; color: var(--text-secondary); }
+
+  /* Tabs */
+  .tab-bar {
+    display: flex;
+    background: var(--bg-primary);
+    border-bottom: 0.5px solid var(--border);
+    position: sticky;
+    top: 45px;
+    z-index: 9;
+  }
+  .tab {
+    flex: 1;
+    padding: 9px 2px;
+    font-size: 11px;
+    text-align: center;
+    color: var(--text-secondary);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: color 0.2s;
+    font-family: var(--font);
+    background: transparent;
+    border-top: none;
+    border-left: none;
+    border-right: none;
+  }
+  .tab.active { color: var(--blue); border-bottom: 2px solid var(--blue); font-weight: 600; }
+  .tab:hover:not(.active) { color: var(--text-primary); background: var(--bg-secondary); }
+
+  /* Content */
+  .content { padding: 12px; }
+  .sec { display: none; }
+  .sec.active { display: block; }
+  .sec-lbl { font-size: 10px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px; }
+
+  /* Search */
+  .search-wrap { position: relative; margin-bottom: 10px; }
+  .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-tertiary); font-size: 14px; pointer-events: none; }
+  .search-input {
+    width: 100%;
+    background: var(--bg-primary);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 8px 10px 8px 32px;
+    font-size: 13px;
+    color: var(--text-primary);
+    font-family: var(--font);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-input:focus { border-color: var(--blue); }
+  .search-results {
+    background: var(--bg-primary);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-md);
+    margin-top: 4px;
+    overflow: hidden;
+    display: none;
+    position: absolute;
+    width: 100%;
+    z-index: 20;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  }
+  .search-results.open { display: block; }
+  .sr-item { padding: 8px 12px; border-bottom: 0.5px solid var(--border); cursor: pointer; }
+  .sr-item:last-child { border-bottom: none; }
+  .sr-item:hover { background: var(--bg-secondary); }
+  .sr-tag { font-size: 10px; font-weight: 600; color: var(--blue); }
+  .sr-name { font-size: 13px; color: var(--text-primary); margin-top: 1px; }
+
+  /* Cards */
+  .card {
+    background: var(--bg-primary);
+    border-radius: var(--radius-lg);
+    border: 0.5px solid var(--border);
+    padding: 12px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: var(--border-md); }
+
+  /* Customer card */
+  .c-row { display: flex; align-items: center; gap: 10px; }
+  .av { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px; flex-shrink: 0; }
+  .av-b { background: var(--blue-light); color: var(--blue-dark); }
+  .av-t { background: var(--teal-light); color: var(--teal-dark); }
+  .av-c { background: #FAECE7; color: #712B13; }
+  .av-p { background: var(--purple-light); color: var(--purple-dark); }
+  .ci { flex: 1; min-width: 0; }
+  .cn { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+  .cs { font-size: 12px; color: var(--text-secondary); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sig { display: flex; gap: 3px; align-items: center; flex-shrink: 0; }
+  .sig-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  /* AI Panel */
+  .ai-panel { background: var(--blue-light); border: 0.5px solid #B5D4F4; border-radius: var(--radius-lg); padding: 10px 12px; margin-bottom: 10px; }
+  .ai-lbl { font-size: 10px; font-weight: 600; color: var(--blue); margin-bottom: 7px; }
+  .ai-act { background: var(--bg-primary); border-radius: var(--radius-md); padding: 8px 10px; margin-bottom: 6px; border: 0.5px solid #B5D4F4; cursor: pointer; transition: border-color 0.2s; }
+  .ai-act:last-child { margin-bottom: 0; }
+  .ai-act:hover { border-color: var(--blue); }
+  .ai-at { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+  .ai-as { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+  .ai-ab { font-size: 11px; color: var(--blue); font-weight: 600; margin-top: 4px; }
+
+  /* Icebreak */
+  .ib { background: var(--teal-light); border: 0.5px solid #9FE1CB; border-radius: var(--radius-md); padding: 8px 10px; margin-top: 8px; }
+  .ib-lbl { font-size: 10px; font-weight: 600; color: #0F6E56; margin-bottom: 3px; }
+  .ib-txt { font-size: 12px; color: var(--teal-dark); line-height: 1.5; }
+
+  /* Badges */
+  .badge { font-size: 10px; padding: 2px 7px; border-radius: 99px; font-weight: 600; flex-shrink: 0; }
+  .bg { background: var(--green-light); color: var(--green); }
+  .ba { background: var(--amber-light); color: var(--amber); }
+  .bb { background: var(--blue-light); color: var(--blue); }
+  .ok-b { font-size: 10px; background: var(--green-light); color: var(--green); padding: 2px 7px; border-radius: 99px; font-weight: 600; }
+  .warn-b { font-size: 10px; background: var(--amber-light); color: var(--amber); padding: 2px 7px; border-radius: 99px; font-weight: 600; }
+
+  /* Deal */
+  .deal-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 7px; }
+  .deal-name { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+  .deal-co { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+  .deal-amt { font-size: 15px; font-weight: 600; color: var(--blue); margin-bottom: 3px; text-align: right; }
+  .prog { height: 4px; background: var(--bg-secondary); border-radius: 2px; margin: 6px 0; overflow: hidden; }
+  .prog-fill { height: 100%; border-radius: 2px; }
+  .stage-row { display: flex; justify-content: space-between; }
+  .slbl { font-size: 11px; color: var(--text-secondary); }
+
+  /* History */
+  .voice-p { background: var(--purple-light); border: 0.5px solid #CECBF6; border-radius: var(--radius-lg); padding: 10px 12px; margin-bottom: 10px; }
+  .voice-lbl { font-size: 11px; font-weight: 600; color: var(--purple-dark); margin-bottom: 6px; }
+  .voice-btn { background: var(--purple-mid); color: white; border: none; border-radius: var(--radius-md); padding: 8px 14px; font-size: 13px; cursor: pointer; width: 100%; font-family: var(--font); font-weight: 600; transition: opacity 0.2s; }
+  .voice-btn:hover { opacity: 0.85; }
+  .h-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; }
+  .h-type { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+  .h-date { font-size: 11px; color: var(--text-secondary); }
+  .h-who { font-size: 12px; color: var(--blue); margin-bottom: 3px; }
+  .h-txt { font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
+
+  /* Analytics */
+  .kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+  .kpi { background: var(--bg-primary); border-radius: var(--radius-md); border: 0.5px solid var(--border); padding: 10px; }
+  .kpi-lbl { font-size: 11px; color: var(--text-secondary); margin-bottom: 4px; }
+  .kpi-val { font-size: 20px; font-weight: 600; color: var(--text-primary); }
+  .kpi-sub { font-size: 11px; color: var(--green); margin-top: 2px; }
+  .bar-chart { background: var(--bg-primary); border-radius: var(--radius-lg); border: 0.5px solid var(--border); padding: 12px; margin-bottom: 8px; }
+  .bar-ttl { font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 10px; }
+  .bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .bar-l { font-size: 11px; color: var(--text-secondary); width: 58px; flex-shrink: 0; }
+  .bar-bg { flex: 1; height: 7px; background: var(--bg-secondary); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; }
+  .bar-v { font-size: 11px; color: var(--text-secondary); width: 32px; text-align: right; flex-shrink: 0; }
+
+  /* AI Strategy */
+  .inno-panel { background: var(--bg-primary); border-radius: var(--radius-lg); border: 0.5px solid var(--border); padding: 12px; margin-bottom: 8px; }
+  .inno-head { display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+  .inno-title { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+  .inno-tag { font-size: 10px; padding: 2px 8px; border-radius: 99px; background: var(--purple-light); color: var(--purple-dark); font-weight: 600; flex-shrink: 0; margin-left: 6px; }
+  .inno-body { margin-top: 9px; padding-top: 9px; border-top: 0.5px solid var(--border); font-size: 13px; color: var(--text-secondary); line-height: 1.6; display: none; }
+  .inno-body.open { display: block; }
+  .inno-action { display: inline-block; margin-top: 8px; font-size: 12px; color: var(--blue); font-weight: 600; cursor: pointer; }
+  .inno-action:hover { text-decoration: underline; }
+  .chevron { font-size: 12px; color: var(--text-tertiary); transition: transform 0.2s; flex-shrink: 0; }
+  .chevron.open { transform: rotate(180deg); }
+
+  .sim-panel { background: var(--amber-light); border: 0.5px solid #FAC775; border-radius: var(--radius-md); padding: 9px 11px; margin-top: 8px; }
+  .sim-lbl { font-size: 10px; font-weight: 600; color: #633806; margin-bottom: 3px; }
+  .sim-q { font-size: 12px; color: #412402; font-style: italic; line-height: 1.5; }
+  .dark-net { background: var(--red-light); border: 0.5px solid #F7C1C1; border-radius: var(--radius-md); padding: 9px 11px; margin-top: 8px; }
+  .dn-lbl { font-size: 10px; font-weight: 600; color: #791F1F; margin-bottom: 3px; }
+  .dn-txt { font-size: 12px; color: #501313; line-height: 1.5; }
+  .silence-panel { background: var(--bg-secondary); border: 0.5px solid var(--border-md); border-radius: var(--radius-md); padding: 9px 11px; margin-top: 8px; }
+  .sp-lbl { font-size: 10px; font-weight: 600; color: var(--text-secondary); margin-bottom: 5px; }
+  .sp-row { display: flex; align-items: center; gap: 9px; }
+
+  /* Fab */
+  .app-wrap { position: relative; }
+  .fab {
+    position: fixed;
+    bottom: 32px;
+    right: calc(50% - 195px + 12px);
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--blue);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(24,95,165,0.35);
+    border: none;
+    font-family: var(--font);
+    transition: transform 0.15s, box-shadow 0.15s;
+    z-index: 100;
+  }
+  .fab:hover { transform: scale(1.08); box-shadow: 0 6px 18px rgba(24,95,165,0.4); }
+
+  /* Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 200;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--bg-primary); border-radius: 20px 20px 0 0; padding: 20px 18px 32px; width: 100%; max-width: 390px; }
+  .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; color: var(--text-primary); }
+  .field-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; font-weight: 600; }
+  .field-input {
+    width: 100%;
+    background: var(--bg-secondary);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 9px 11px;
+    font-size: 14px;
+    color: var(--text-primary);
+    margin-bottom: 12px;
+    font-family: var(--font);
+    outline: none;
+  }
+  .field-input:focus { border-color: var(--blue); }
+  .btn-row { display: flex; gap: 8px; margin-top: 6px; }
+  .btn { flex: 1; padding: 11px; border-radius: var(--radius-md); font-size: 14px; font-weight: 600; cursor: pointer; font-family: var(--font); transition: opacity 0.2s; }
+  .btn-cancel { background: var(--bg-secondary); border: 0.5px solid var(--border-md); color: var(--text-secondary); }
+  .btn-primary { background: var(--blue); color: white; border: none; }
+  .btn:hover { opacity: 0.85; }
+
+  @media (max-width: 430px) {
+    body { padding: 0; }
+    .app { width: 100%; border-radius: 0; border: none; box-shadow: none; }
+    .fab { right: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="app-wrap">
+<div class="app">
+  <div class="header">
+    <h1>次世代 CRM</h1>
+    <div class="header-right">
+      <span class="mfa-badge">MFA 有効</span>
+      <span class="user-name">田中 太郎</span>
+    </div>
+  </div>
+  <div class="tab-bar">
+    <button class="tab active" onclick="sw('customers',this)">顧客</button>
+    <button class="tab" onclick="sw('deals',this)">商談</button>
+    <button class="tab" onclick="sw('history',this)">履歴</button>
+    <button class="tab" onclick="sw('analytics',this)">分析</button>
+    <button class="tab" onclick="sw('ai',this)">AI戦略</button>
+  </div>
+  <div class="content">
+
+    <!-- 顧客 -->
+    <div id="customers" class="sec active">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input class="search-input" id="search-input" placeholder="顧客・会社名・役職で検索..." oninput="doSearch(this.value)" onfocus="doSearch(this.value)" autocomplete="off" />
+        <div class="search-results" id="search-results"></div>
+      </div>
+      <div class="ai-panel">
+        <div class="ai-lbl">✦ AIネクストアクション提案</div>
+        <div class="ai-act" onclick="alert('【下書き】\n\n山田様\n\nお世話になっております。先日ご提出した提案書についてご確認いただけましたでしょうか。\nご不明な点がございましたらお気軽にご連絡ください。\n\nよろしくお願いいたします。')">
+          <div class="ai-at">山田 花子 — フォローアップ</div>
+          <div class="ai-as">提案書送付から5日経過。返信催促メールの下書きを作成しました。</div>
+          <div class="ai-ab">下書きを確認 →</div>
+        </div>
+        <div class="ai-act" onclick="alert('【スケジュール提案】\n\n高橋様との契約更新ミーティング\n推奨日時：来週月〜水曜 午後\n場所：先方オフィス or オンライン\n\n議題：現契約の振り返り・新条件の提案・関係性強化')">
+          <div class="ai-at">高橋 健二 — 契約更新</div>
+          <div class="ai-as">契約期限まで30日。更新提案のミーティングを設定しましょう。</div>
+          <div class="ai-ab">予約する →</div>
+        </div>
+      </div>
+      <div class="sec-lbl" id="customer-count">全顧客 4件</div>
+      <div id="customer-list">
+        <div class="card" data-search="山田 花子 株式会社フューチャー 営業部長">
+          <div class="c-row">
+            <div class="av av-b">山田</div>
+            <div class="ci"><div class="cn">山田 花子</div><div class="cs">株式会社フューチャー · 営業部長</div></div>
+            <div class="sig"><div class="sig-dot" style="background:#639922;"></div><div class="sig-dot" style="background:#639922;"></div><div class="sig-dot" style="background:#639922;"></div></div>
+          </div>
+          <div class="ib"><div class="ib-lbl">✦ アイスブレイク提案</div><div class="ib-txt">フューチャー社が先週「DX推進部門」を新設。「デジタル変革への取り組みが素晴らしいですね」と切り出すと自然です。</div></div>
+        </div>
+        <div class="card" data-search="鈴木 一郎 テックソリューションズ CTO">
+          <div class="c-row">
+            <div class="av av-t">鈴木</div>
+            <div class="ci"><div class="cn">鈴木 一郎</div><div class="cs">テックソリューションズ · CTO</div></div>
+            <div class="sig"><div class="sig-dot" style="background:#EF9F27;"></div><div class="sig-dot" style="background:#EF9F27;"></div><div class="sig-dot" style="background:#D3D1C7;"></div></div>
+          </div>
+        </div>
+        <div class="card" data-search="佐藤 美咲 グローバル商事 購買担当">
+          <div class="c-row">
+            <div class="av av-c">佐藤</div>
+            <div class="ci"><div class="cn">佐藤 美咲</div><div class="cs">グローバル商事 · 購買担当</div></div>
+            <div class="sig"><div class="sig-dot" style="background:#E24B4A;"></div><div class="sig-dot" style="background:#D3D1C7;"></div><div class="sig-dot" style="background:#D3D1C7;"></div></div>
+          </div>
+        </div>
+        <div class="card" data-search="高橋 健二 イノベーション株式会社 代表">
+          <div class="c-row">
+            <div class="av av-p">高橋</div>
+            <div class="ci"><div class="cn">高橋 健二</div><div class="cs">イノベーション株式会社 · 代表</div></div>
+            <div class="sig"><div class="sig-dot" style="background:#639922;"></div><div class="sig-dot" style="background:#639922;"></div><div class="sig-dot" style="background:#639922;"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 商談 -->
+    <div id="deals" class="sec">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input class="search-input" id="deal-search" placeholder="商談名・会社名で検索..." oninput="filterCards('deal-list', this.value)" autocomplete="off" />
+      </div>
+      <div class="sec-lbl">進行中の商談</div>
+      <div id="deal-list">
+        <div class="card" data-search="クラウド導入支援 株式会社フューチャー 提案済み">
+          <div class="deal-head">
+            <div><div class="deal-name">クラウド導入支援</div><div class="deal-co">株式会社フューチャー</div></div>
+            <div><div class="deal-amt">¥3,200,000</div><span class="ok-b">✓ コンプライアンス OK</span></div>
+          </div>
+          <div class="prog"><div class="prog-fill" style="width:75%;background:#185FA5;"></div></div>
+          <div class="stage-row"><span class="slbl">提案済み</span><span class="slbl">75%</span></div>
+        </div>
+        <div class="card" data-search="システム保守契約 テックソリューションズ ヒアリング">
+          <div class="deal-head">
+            <div><div class="deal-name">システム保守契約</div><div class="deal-co">テックソリューションズ</div></div>
+            <div><div class="deal-amt">¥1,800,000</div><span class="warn-b">⚠ 値引き確認中</span></div>
+          </div>
+          <div class="prog"><div class="prog-fill" style="width:40%;background:#EF9F27;"></div></div>
+          <div class="stage-row"><span class="slbl">ヒアリング中</span><span class="slbl">40%</span></div>
+        </div>
+        <div class="card" data-search="新規ERP導入 グローバル商事 初回面談">
+          <div class="deal-head">
+            <div><div class="deal-name">新規ERP導入</div><div class="deal-co">グローバル商事</div></div>
+            <div><div class="deal-amt">¥5,500,000</div><span class="ok-b">✓ コンプライアンス OK</span></div>
+          </div>
+          <div class="prog"><div class="prog-fill" style="width:20%;background:#1D9E75;"></div></div>
+          <div class="stage-row"><span class="slbl">初回面談</span><span class="slbl">20%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 履歴 -->
+    <div id="history" class="sec">
+      <div class="voice-p">
+        <div class="voice-lbl">🎙 音声入力 → 商談記録に自動変換</div>
+        <button class="voice-btn" onclick="alert('音声録音機能\n\n実際のアプリではスマホのマイクで録音し、AIが内容を商談記録・タスク・連絡履歴に自動分類して保存します。\n\n※このデモ版では録音機能はシミュレーションのみです。')">🎙 録音して記録する</button>
+      </div>
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input class="search-input" placeholder="履歴・担当者名で検索..." oninput="filterCards('hist-list', this.value)" autocomplete="off" />
+      </div>
+      <div class="sec-lbl">最近の連絡履歴</div>
+      <div id="hist-list">
+        <div class="card" data-search="電話 山田花子 フューチャー クラウド">
+          <div class="h-meta"><span class="h-type">📞 電話</span><span class="h-date">今日 14:30</span></div>
+          <div class="h-who">山田 花子 · フューチャー</div>
+          <div class="h-txt">クラウド導入の詳細について確認。来週月曜に最終提案を行う予定で合意。</div>
+        </div>
+        <div class="card" data-search="メール 鈴木一郎 テックソリューションズ 保守">
+          <div class="h-meta"><span class="h-type">✉️ メール</span><span class="h-date">昨日 10:15</span></div>
+          <div class="h-who">鈴木 一郎 · テックソリューションズ</div>
+          <div class="h-txt">保守契約の見積書を送付。3営業日以内に返答もらう予定。</div>
+        </div>
+        <div class="card" data-search="訪問 佐藤美咲 グローバル商事 ERP">
+          <div class="h-meta"><span class="h-type">🤝 訪問</span><span class="h-date">4/24 09:00</span></div>
+          <div class="h-who">佐藤 美咲 · グローバル商事</div>
+          <div class="h-txt">初回訪問。ERP刷新の課題をヒアリング。担当者を紹介してもらえる見込み。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 分析 -->
+    <div id="analytics" class="sec">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-lbl">パイプライン総額</div><div class="kpi-val">¥1,050万</div><div class="kpi-sub">↑ 前月比 +12%</div></div>
+        <div class="kpi"><div class="kpi-lbl">顧客数</div><div class="kpi-val">4社</div><div class="kpi-sub">↑ 今月 +1社</div></div>
+        <div class="kpi"><div class="kpi-lbl">平均確度</div><div class="kpi-val">45%</div><div class="kpi-sub">目標 60%</div></div>
+        <div class="kpi"><div class="kpi-lbl">関係性良好</div><div class="kpi-val">2社</div><div class="kpi-sub">要ケア 1社</div></div>
+      </div>
+      <div class="bar-chart">
+        <div class="bar-ttl">ステージ別 商談数</div>
+        <div class="bar-row"><span class="bar-l">初回面談</span><div class="bar-bg"><div class="bar-fill" style="width:33%;background:#185FA5;"></div></div><span class="bar-v">1件</span></div>
+        <div class="bar-row"><span class="bar-l">ヒアリング</span><div class="bar-bg"><div class="bar-fill" style="width:33%;background:#185FA5;"></div></div><span class="bar-v">1件</span></div>
+        <div class="bar-row"><span class="bar-l">提案済み</span><div class="bar-bg"><div class="bar-fill" style="width:33%;background:#185FA5;"></div></div><span class="bar-v">1件</span></div>
+        <div class="bar-row"><span class="bar-l">クロージング</span><div class="bar-bg"><div class="bar-fill" style="width:0%;background:#185FA5;"></div></div><span class="bar-v">0件</span></div>
+      </div>
+      <div class="bar-chart">
+        <div class="bar-ttl">関係性資本（ギブ資産スコア）</div>
+        <div class="bar-row"><span class="bar-l">山田 花子</span><div class="bar-bg"><div class="bar-fill" style="width:82%;background:#1D9E75;"></div></div><span class="bar-v">82pt</span></div>
+        <div class="bar-row"><span class="bar-l">高橋 健二</span><div class="bar-bg"><div class="bar-fill" style="width:67%;background:#1D9E75;"></div></div><span class="bar-v">67pt</span></div>
+        <div class="bar-row"><span class="bar-l">鈴木 一郎</span><div class="bar-bg"><div class="bar-fill" style="width:34%;background:#EF9F27;"></div></div><span class="bar-v">34pt</span></div>
+        <div class="bar-row"><span class="bar-l">佐藤 美咲</span><div class="bar-bg"><div class="bar-fill" style="width:12%;background:#E24B4A;"></div></div><span class="bar-v">12pt</span></div>
+      </div>
+    </div>
+
+    <!-- AI戦略 -->
+    <div id="ai" class="sec">
+      <div class="sec-lbl">革新的AI機能 — 5つの戦略エンジン</div>
+
+      <div class="inno-panel">
+        <div class="inno-head" onclick="toggleInno('i1')">
+          <span class="inno-title">交渉デジタルツイン・サンドボックス</span>
+          <div style="display:flex;align-items:center;gap:6px;"><span class="inno-tag">シミュレーション</span><span class="chevron" id="c1">▼</span></div>
+        </div>
+        <div class="inno-body" id="i1">
+          顧客の過去データからAI分身を生成し、商談前のプレ・シミュレーションを実施。厳しい反論や想定質問をAIが事前に提示し、商談勝率を高めます。
+          <div class="sim-panel">
+            <div class="sim-lbl">✦ 山田花子 AI分身からの想定反論</div>
+            <div class="sim-q">「320万は予算オーバーです。競合他社はもっと安い提案を出しています。なぜ御社を選ぶべきですか？」</div>
+          </div>
+          <span class="inno-action" onclick="alert('シミュレーション機能\n\n実際のアプリでは顧客データを元にAIが詳細な反論シナリオを生成し、回答例も提案します。')">シミュレーション開始 →</span>
+        </div>
+      </div>
+
+      <div class="inno-panel">
+        <div class="inno-head" onclick="toggleInno('i2')">
+          <span class="inno-title">関係性資本の複式簿記</span>
+          <div style="display:flex;align-items:center;gap:6px;"><span class="inno-tag">資産管理</span><span class="chevron" id="c2">▼</span></div>
+        </div>
+        <div class="inno-body" id="i2">
+          「与えた価値（ギブ）」を資産として計上。十分に貯まった関係性資産を取引に換金する最適タイミングをAIが算出します。
+          <div class="sim-panel">
+            <div class="sim-lbl">✦ 換金タイミング分析</div>
+            <div class="sim-q">山田 花子：資産82pt → 今がクロージングの最適タイミングです。高橋 健二：資産67pt → 更新提案に動けます。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="inno-panel">
+        <div class="inno-head" onclick="toggleInno('i3')">
+          <span class="inno-title">ダーク・ネットワーク分析</span>
+          <div style="display:flex;align-items:center;gap:6px;"><span class="inno-tag">組織分析</span><span class="chevron" id="c3">▼</span></div>
+        </div>
+        <div class="inno-body" id="i3">
+          非公式な議論や関係性を解析し、組織図上の役職に関わらず「真の意思決定者（影の決定権者）」を可視化します。
+          <div class="dark-net">
+            <div class="dn-lbl">✦ グローバル商事 — 影の決定権者</div>
+            <div class="dn-txt">購買担当の佐藤氏の背後に、IT本部長（田村氏）が最終承認権を持つ可能性が高い。田村氏へのアプローチを検討してください。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="inno-panel">
+        <div class="inno-head" onclick="toggleInno('i4')">
+          <span class="inno-title">24時間稼働の交渉代行エージェント</span>
+          <div style="display:flex;align-items:center;gap:6px;"><span class="inno-tag">自律エージェント</span><span class="chevron" id="c4">▼</span></div>
+        </div>
+        <div class="inno-body" id="i4">
+          事務的な契約条件（予算・納期など）のすり合わせをAIエージェントが夜間に自律完結。人間は最終合意と信頼構築に集中できます。
+          <span class="inno-action" onclick="alert('交渉代行エージェント\n\nテックソリューションズとの保守契約条件（予算・納期・サポート範囲）の自動交渉を開始します。\n\n完了後に結果レポートをお送りします。')">エージェントを起動 →</span>
+        </div>
+      </div>
+
+      <div class="inno-panel">
+        <div class="inno-head" onclick="toggleInno('i5')">
+          <span class="inno-title">「沈黙の予測」エンジン</span>
+          <div style="display:flex;align-items:center;gap:6px;"><span class="inno-tag">行動分析</span><span class="chevron" id="c5">▼</span></div>
+        </div>
+        <div class="inno-body" id="i5">
+          顧客の沈黙理由をトーンや行動ログから分析。今連絡すべきか、「静観」が最善かをAIが判断します。
+          <div class="silence-panel">
+            <div class="sp-lbl">✦ 佐藤 美咲（グローバル商事）</div>
+            <div class="sp-row">
+              <span style="font-size:22px;">🟡</span>
+              <div>
+                <div style="font-size:13px;font-weight:600;color:#854F0B;">静観を推奨</div>
+                <div style="font-size:11px;color:var(--text-secondary);margin-top:1px;">返信ペースの低下・社内調整中の可能性。3日後に再判定します。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<button class="fab" onclick="openModal()">＋</button>
+
+<div class="modal-overlay" id="modal" onclick="closeModalOuter(event)">
+  <div class="modal">
+    <div class="modal-title">新規顧客を追加</div>
+    <div class="field-label">氏名</div>
+    <input class="field-input" placeholder="例：田中 次郎" />
+    <div class="field-label">会社名</div>
+    <input class="field-input" placeholder="例：株式会社〇〇" />
+    <div class="field-label">役職</div>
+    <input class="field-input" placeholder="例：営業部長" />
+    <div class="field-label">メールアドレス</div>
+    <input class="field-input" placeholder="例：taro@example.com" />
+    <div class="btn-row">
+      <button class="btn btn-cancel" onclick="closeModal()">キャンセル</button>
+      <button class="btn btn-primary" onclick="saveCustomer()">登録する</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+const customerData = [
+  {name:"山田 花子",co:"株式会社フューチャー",role:"営業部長"},
+  {name:"鈴木 一郎",co:"テックソリューションズ",role:"CTO"},
+  {name:"佐藤 美咲",co:"グローバル商事",role:"購買担当"},
+  {name:"高橋 健二",co:"イノベーション株式会社",role:"代表"},
+];
+const dealData = [
+  {name:"クラウド導入支援",co:"株式会社フューチャー"},
+  {name:"システム保守契約",co:"テックソリューションズ"},
+  {name:"新規ERP導入",co:"グローバル商事"},
+];
+
+function sw(id, el) {
+  document.querySelectorAll('.sec').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+  const sr = document.getElementById('search-results');
+  if (sr) sr.classList.remove('open');
+}
+
+function doSearch(q) {
+  const res = document.getElementById('search-results');
+  if (!q.trim()) { res.classList.remove('open'); return; }
+  const cm = customerData.filter(c => c.name.includes(q) || c.co.includes(q) || c.role.includes(q));
+  const dm = dealData.filter(d => d.name.includes(q) || d.co.includes(q));
+  if (!cm.length && !dm.length) { res.classList.remove('open'); return; }
+  res.innerHTML = '';
+  cm.forEach(c => {
+    const d = document.createElement('div');
+    d.className = 'sr-item';
+    d.innerHTML = `<div class="sr-tag">顧客</div><div class="sr-name">${c.name} · ${c.co}</div>`;
+    d.onclick = () => { document.getElementById('search-input').value = c.name; res.classList.remove('open'); };
+    res.appendChild(d);
+  });
+  dm.forEach(d2 => {
+    const d = document.createElement('div');
+    d.className = 'sr-item';
+    d.innerHTML = `<div class="sr-tag">商談</div><div class="sr-name">${d2.name} · ${d2.co}</div>`;
+    res.appendChild(d);
+  });
+  res.classList.add('open');
+}
+
+function filterCards(listId, q) {
+  document.querySelectorAll('#' + listId + ' .card').forEach(c => {
+    c.style.display = (!q || c.dataset.search.includes(q)) ? '' : 'none';
+  });
+}
+
+function toggleInno(id) {
+  const body = document.getElementById(id);
+  const num = id.replace('i', '');
+  const chev = document.getElementById('c' + num);
+  body.classList.toggle('open');
+  if (chev) chev.style.transform = body.classList.contains('open') ? 'rotate(180deg)' : '';
+}
+
+function openModal() { document.getElementById('modal').classList.add('open'); }
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+function closeModalOuter(e) { if (e.target === document.getElementById('modal')) closeModal(); }
+function saveCustomer() { alert('顧客情報を登録しました！'); closeModal(); }
+
+document.addEventListener('click', function(e) {
+  const res = document.getElementById('search-results');
+  const inp = document.getElementById('search-input');
+  if (res && inp && !res.contains(e.target) && !inp.contains(e.target)) {
+    res.classList.remove('open');
+  }
+});
+</script>
+</body>
+</html>
